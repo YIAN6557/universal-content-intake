@@ -205,6 +205,24 @@ class FormatSelectionTests(unittest.TestCase):
         self.assertEqual(result.format_ids, ("avc3", "aac"))
         self.assertTrue(result.requires_merge)
 
+    def test_x_hls_audio_with_unknown_codec_is_merged_at_every_quality(self) -> None:
+        # X/Twitter: video-only HLS, audio-only HLS whose acodec yt-dlp leaves
+        # unknown (None), and https mp4 files whose codecs are both unknown.
+        formats = [VideoFormat.from_mapping(item) for item in (
+            {"format_id": "hls-audio-32000-Audio", "ext": "mp4", "vcodec": "none", "acodec": None, "tbr": 32},
+            {"format_id": "hls-audio-128000-Audio", "ext": "mp4", "vcodec": "none", "acodec": None, "tbr": 128},
+            {"format_id": "http-2176", "ext": "mp4", "vcodec": None, "acodec": None, "width": 1286, "height": 720, "tbr": 2176},
+            {"format_id": "hls-735", "ext": "mp4", "vcodec": "avc1.640020", "acodec": "none", "width": 1286, "height": 720, "tbr": 735},
+            {"format_id": "http-10368", "ext": "mp4", "vcodec": None, "acodec": None, "width": 1924, "height": 1076, "tbr": 10368},
+            {"format_id": "hls-6695", "ext": "mp4", "vcodec": "avc1.640032", "acodec": "none", "width": 1924, "height": 1076, "tbr": 6695},
+        )]
+        for requested, video_id in ((None, "hls-6695"), (1080, "hls-6695"), (720, "hls-735")):
+            result = select_video_format(formats, requested_resolution=requested)
+            self.assertEqual(result.format_ids, (video_id, "hls-audio-128000-Audio"))
+            self.assertTrue(result.requires_merge)
+            # The file must then be verified to contain an audio stream.
+            self.assertTrue(result.has_audio)
+
 
 class FFprobeVerificationTests(unittest.TestCase):
     def setUp(self) -> None:

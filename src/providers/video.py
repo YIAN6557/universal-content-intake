@@ -143,7 +143,12 @@ class VideoFormat:
 
     @property
     def has_audio(self) -> bool:
-        return bool(self.audio_codec and self.audio_codec.lower() != "none")
+        if self.audio_codec is None:
+            # yt-dlp uses None for "unknown" and "none" for "absent". An
+            # audio-only stream (vcodec "none") with an unknown acodec, such as
+            # X/Twitter's separate HLS audio playlists, still carries audio.
+            return bool(self.video_codec and self.video_codec.lower() == "none")
+        return self.audio_codec.lower() != "none"
 
     @property
     def quality_dimension(self) -> int | None:
@@ -494,7 +499,8 @@ def select_video_format(
                     width=int(video.width),
                     height=int(video.height),
                     video_codec=video.video_codec or "unknown",
-                    audio_codec=audio.audio_codec,
+                    # A known placeholder keeps the downloaded file required to carry audio.
+                    audio_codec=audio.audio_codec or "unknown",
                     input_containers=(video.ext, audio.ext),
                     requires_merge=True,
                     direct_compatible_mp4=False,
