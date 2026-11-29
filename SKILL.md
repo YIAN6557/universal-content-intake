@@ -57,6 +57,41 @@ classified automatically.
 If a type fails for a missing tool, run `bin/uci setup doctor` and follow its
 fix line.
 
+## Everything on a page
+
+When the user wants "everything" from a page (pictures, GIFs, videos, the
+text), run these and report each result:
+
+1. `bin/uci harvest <page>`: every picture, GIF and video file, swapped for
+   the original where the site keeps it, plus the members of numbered series
+   the page does not show. It lists embedded players and the command for each.
+2. `bin/uci <page> --type webpage`: the page itself as HTML, Markdown and PDF.
+3. Each embedded player from step 1, with its own command. If the video
+   download fails because the site refuses automated clients (HTTP 401,
+   "couldn't verify the security of your connection"), use the Chrome relay.
+
+## Chrome relay (`bin/uci browser`)
+
+For a video the downloaders cannot reach but the user's own Chrome plays,
+such as a Vimeo video that only plays inside one website. It needs the Claude
+in Chrome tools; the built-in browser pane is blocked by the same checks.
+
+1. Open the page that embeds the video in a new tab of the user's Chrome.
+2. Run the script `tools/browser/vimeo_embed.js` there with the Chrome
+   JavaScript tool, unchanged. It answers `{"step": "navigated", ...}` and
+   moves to the player page. Wait a few seconds and run it again in the same
+   tab. It answers `{"step": "downloaded", "video_id", "title", "author",
+   "width", "height", "file", "streams"}`. With several players on the page,
+   set `window.UCI_EMBED_INDEX = n` before the first run.
+3. Check that `uci-browser-<video_id>.tar` arrived in Chrome's download
+   folder (one file holds picture and sound). If Chrome shows a prompt or
+   asks where to save, ask the user to answer it; never click it yourself.
+4. `bin/uci browser import <page> --id <video_id> --title "<title>" --author
+   "<author>" [--to <folder>]`.
+
+Do not add anything that hides automation or solves a site's challenge; if the
+user's own Chrome cannot play the video either, stop and say so.
+
 ## Setup loop
 
 The wizard `bin/uci setup` is the source of truth. It lists only the steps the

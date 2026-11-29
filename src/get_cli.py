@@ -78,6 +78,12 @@ WECHAT_CHANNELS = (
 )
 
 
+# Said after a failed video or gallery download: what to try next.
+BROWSER_HINT = ("如果视频网站拦住了自动下载（例如嵌在别的网站里的 Vimeo 返回 401），"
+                "可以用 Chrome 接力，借你自己的 Chrome 取视频：bin/uci browser")
+HARVEST_HINT = "如果这是普通网页而不是图库网站，可以用 bin/uci harvest <网页链接> 下载网页上的全部图片。"
+
+
 class GetError(RuntimeError):
     """The download cannot continue; the message says why."""
 
@@ -451,7 +457,11 @@ def main(argv: list[str] | None = None, *, prog: str = "uci") -> int:
             print("提示：--zh / --no-zh 只对视频有效，已忽略。")
         if args.dry_run:
             return 0
-        files = download(url, decision.content_type, quality=args.quality, chinese_subtitles=chinese)
+        try:
+            files = download(url, decision.content_type, quality=args.quality, chinese_subtitles=chinese)
+        except GetError as error:
+            hint = {ContentType.VIDEO: BROWSER_HINT, ContentType.IMAGE_SET: HARVEST_HINT}.get(decision.content_type)
+            raise GetError(f"{error}\n  {hint}" if hint else str(error)) from None
         files = deliver(files, (args.to or downloads_root()).expanduser())
         print("✓ 下载完成：")
         for path in files:

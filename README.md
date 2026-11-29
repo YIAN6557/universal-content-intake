@@ -77,6 +77,44 @@ bin/uci "下载这个视频 https://www.youtube.com/watch?v=…"
 - **Web pages.** Articles are extracted as Markdown. Whole pages are saved as
   offline HTML, Markdown and PDF.
 
+### Everything on a page: `bin/uci harvest`
+
+```bash
+bin/uci harvest https://example.com/project/some-film
+```
+
+Downloads every picture, GIF and video file on a page into `图片/`, `动图/` and
+`视频/` folders:
+
+- **Originals.** Pages often show resized copies (`/_1200x675_crop/Shot_01.jpg`,
+  `photo-300x200.jpg`, `?w=800`). When the site keeps the original, that is
+  downloaded instead; otherwise the largest copy on the page is kept.
+- **Numbered series.** For files like `Shot_01.jpg` and `Shot_08.png`, the other
+  numbers of the series that the page does not show are found too, in still,
+  GIF and video formats.
+- A `信息.md` says for each file whether the page used it, it was swapped for
+  the original, or it was found through the numbering.
+- Players embedded from video sites (Vimeo, YouTube and others) are listed with
+  the command that downloads them. A full page archive is `--type webpage`.
+
+### When a video site refuses automated downloads: the Chrome relay `bin/uci browser`
+
+Some videos refuse automated clients, for example a Vimeo video that may only
+play inside one website: yt-dlp gets HTTP 401 and headless Chrome is stopped
+too. Your own Chrome plays it normally, so the work is split:
+
+1. In your own Chrome, open the page with the video and run the script that
+   `bin/uci browser script` prints. The first run moves to the player page;
+   run it again once that has loaded, and the best picture and sound streams
+   are packed into one `uci-browser-<video id>.tar` in Chrome's download
+   folder. An agent such as Claude in Chrome usually does this step.
+2. `bin/uci browser import <page link> --id <video id> --title "Title"` joins
+   them into one MP4 without re-encoding, checks it, adds the description file
+   and files it in Downloads; the browser's bundle goes to the Trash.
+
+Nothing here works around a site's checks: it is your own browser playing the
+video. The relay keeps the original video and adds no subtitles.
+
 Downloads land in your Downloads folder under their original title. A short
 description file sits next to them with the source, author and original link.
 Multi-file results, such as galleries, get their own folder. `--to <folder>`

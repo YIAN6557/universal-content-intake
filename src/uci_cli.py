@@ -5,6 +5,8 @@
   bin/uci setup [...]         guided setup (environment, subtitle tools, automatic monitoring)
   bin/uci status [...]        engine freshness and, when on, the automatic monitoring report
   bin/uci engines             check GitHub for newer download engines now (never installs)
+  bin/uci harvest <网页>       every picture, GIF and video file on a page, originals and numbered series
+  bin/uci browser [...]       Chrome relay for videos that refuse automated downloads
 
 The first time any command runs, two questions are asked: whether to turn on
 automatic monitoring, and whether downloaded videos get Chinese subtitles
@@ -21,11 +23,13 @@ from typing import Callable, Sequence
 
 from src.setup import preferences
 
-SUBCOMMANDS = {"get", "setup", "status", "settings", "engines", "help"}
+SUBCOMMANDS = {"get", "setup", "status", "settings", "engines", "harvest", "browser", "help"}
 HELP = """用法：
   bin/uci <链接>                      下载这个链接里的内容（视频、文档、图片、文章、网页），类型自动判断
   bin/uci "下载这个链接里的PDF <链接>"   说明了要什么，就直接用对应方式下载
   bin/uci <链接> --zh / --no-zh        视频：这次翻译压制中文字幕 / 这次只下载原视频
+  bin/uci harvest <网页链接>           网页上的全部图片、动图、视频文件（取原图，顺着编号找出没放出来的）
+  bin/uci browser                     Chrome 接力：视频网站拦住自动下载时，借你自己的 Chrome 取视频
   bin/uci settings                    查看或修改：自动监控、视频翻译压制
   bin/uci setup                       配置向导：检查环境、安装工具、配置自动监控
   bin/uci status                      运行情况：下载引擎是否最新，以及自动监控（启用时）
@@ -180,6 +184,14 @@ def main(argv: list[str] | None = None) -> int:
         from src.setup import cli as setup_cli
 
         return setup_cli.main(rest)
+    if command == "harvest":
+        from src import page_harvest
+
+        return page_harvest.main(rest)
+    if command == "browser":
+        from src import browser_relay
+
+        return browser_relay.main(rest)
     from src import get_cli
 
     return get_cli.main(rest, prog="uci")
